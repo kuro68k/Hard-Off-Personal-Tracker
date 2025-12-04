@@ -56,21 +56,25 @@ $stores = $stmt->fetchAll(PDO::FETCH_ASSOC);
 			"svg/lightblue_circle_circle.svg",
 			"svg/lightblue_circle_diamond.svg",
 			"svg/lightblue_circle_star.svg",
+			"svg/lightblue_circle_cross.svg",
 		];
 		const icons_recent = [
 			"svg/green_circle_circle.svg",
 			"svg/green_circle_diamond.svg",
 			"svg/green_circle_star.svg",
+			"svg/green_circle_cross.svg",
 		];
 		const icons_last_year = [
 			"svg/yellow_circle_circle.svg",
 			"svg/yellow_circle_diamond.svg",
 			"svg/yellow_circle_star.svg",
+			"svg/yellow_circle_cross.svg",
 		];
 		const icons_longer = [
 			"svg/orange_circle_circle.svg",
 			"svg/orange_circle_diamond.svg",
 			"svg/orange_circle_star.svg",
+			"svg/orange_circle_cross.svg",
 		];
 		
 
@@ -155,6 +159,8 @@ $stores = $stmt->fetchAll(PDO::FETCH_ASSOC);
 			rating = Math.round(store.rating);
 			if (rating < 1) rating = 1;
 			if (rating > 3) rating = 3;
+			if (store.is_closed == 1)
+				rating = 4;
 			img.src = icon_set[rating - 1];
 			return img;
 		}
