@@ -147,7 +147,7 @@ $stores = $stmt->fetchAll(PDO::FETCH_ASSOC);
 				if (diffDays < 60) {
 					icon_set = icons_recent;
 				}
-				else if (diffDays < 300) {
+				else if (diffDays < 547) {
 					icon_set = icons_last_year;
 				}
 				//if (diffDays < (300+365)) {
@@ -275,6 +275,18 @@ $stores = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 zoom: 5,
 				mapId: 'Hard_Off_Personal_Tracker'
             });
+
+			// public transport layer
+			const transitLayer = new google.maps.TransitLayer();
+            transitLayer.setMap(map);
+			
+			// Shinkansen lines
+			const shinkansenLayer = new google.maps.KmlLayer({
+                url: "https://hardoff.world3.net/shinkansen.kml?v=2", 
+                map: map,
+                preserveViewport: true
+            });
+
 			map.controls[google.maps.ControlPosition.TOP_LEFT].push(document.getElementById('follow-button'));
 
 			// show user's location
