@@ -15,6 +15,8 @@ CREATE TABLE stores (
     address TEXT,
     lat DOUBLE,
     lng DOUBLE,
+    url VARCHAR(255),
+    store_type VARCHAR(50) NOT NULL DEFAULT 'hard off',
     is_closed BOOLEAN DEFAULT FALSE,
     last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );

@@ -15,7 +15,7 @@ require_once 'includes/db.php';
 
 // Get the stores with their average rating (if any)
 $stmt = $pdo->prepare("
-    SELECT s.id, s.name, s.address, s.lat, s.lng,
+    SELECT s.id, s.name, s.address, s.lat, s.lng, s.is_closed, s.store_type,
            IFNULL(AVG(r.rating), 1) AS rating,
            MAX(v.visit_date) AS last_visit
     FROM stores s
@@ -50,6 +50,11 @@ $stores = $stmt->fetchAll(PDO::FETCH_ASSOC);
 		let following = false;
 
 		const markersByStoreId = {};
+		
+		// Detect if device is mobile
+		const isMobile = () => {
+			return window.innerWidth <= 768 || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+		};
 		
 		// icons
 		const icons_unvisited = [
@@ -134,35 +139,64 @@ $stores = $stmt->fetchAll(PDO::FETCH_ASSOC);
 		
 		// get an icon based on the state of the store
 		function getPin(store) {
-			const img = document.createElement('img');
-			img.style.width = "28px";
-			
-			icon_set = icons_unvisited;
+			let icon_set = icons_unvisited;
 			
 			if (store.last_visit != null) {
 				const lastVisit = new Date(store.last_visit);
 				const now = new Date();
 				const diffMs = now - lastVisit;
 				const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-				if (diffDays < 60) {
+				if (diffDays < 300) {
 					icon_set = icons_recent;
 				}
 				else if (diffDays < 547) {
 					icon_set = icons_last_year;
 				}
-				//if (diffDays < (300+365)) {
 				else {
 					icon_set = icons_longer;
 				}
 			}
 			
-			rating = Math.round(store.rating);
+			let rating = Math.round(store.rating);
 			if (rating < 1) rating = 1;
 			if (rating > 3) rating = 3;
-			if (store.is_closed == 1)
-				rating = 4;
-			img.src = icon_set[rating - 1];
-			return img;
+			if (store.is_closed == 1) rating = 4;
+			
+			const wrapper = document.createElement('div');
+			wrapper.style.position = 'relative';
+			wrapper.style.width = '28px';
+			wrapper.style.height = '28px';
+			wrapper.style.display = 'inline-block';
+			wrapper.style.pointerEvents = 'none';
+			
+			const baseImg = document.createElement('img');
+			baseImg.src = icon_set[rating - 1];
+			baseImg.style.width = '28px';
+			baseImg.style.height = '28px';
+			baseImg.style.display = 'block';
+			wrapper.appendChild(baseImg);
+			
+			const storeType = (store.store_type || 'hard off').toLowerCase().trim();
+			const overlayMap = {
+				'hard_gakki': 'svg/guitar.svg',
+				'hard_pc': 'svg/pc.svg',
+				'kamerakan': 'svg/camera.svg',
+				'kougukan': 'svg/tool.svg',
+			};
+			
+			if (overlayMap[storeType]) {
+				const overlayImg = document.createElement('img');
+				overlayImg.src = overlayMap[storeType];
+				overlayImg.style.position = 'absolute';
+				overlayImg.style.left = '0px';
+				overlayImg.style.bottom = '0px';
+				overlayImg.style.width = '15px';
+				overlayImg.style.height = '15px';
+				overlayImg.style.display = 'block';
+				wrapper.appendChild(overlayImg);
+			}
+			
+			return wrapper;
 		}
 
 		// check if store is near enough to check in
@@ -197,6 +231,37 @@ $stores = $stmt->fetchAll(PDO::FETCH_ASSOC);
 				}
 			);
 			return false;
+		}
+
+		// Mark store as closed
+		function markClosed(storeId) {
+			if (!confirm("Mark this store as closed?")) {
+				return;
+			}
+
+			fetch('mark_closed.php', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+				body: `store_id=${storeId}`
+			})
+			.then(res => res.json())
+			.then(data => {
+				if (data.success) {
+					// Update local store object so marker reflects the change
+					const store = stores.find(s => s.id == storeId);
+					if (store) {
+						store.is_closed = 1;
+						const marker = markersByStoreId[storeId];
+						if (marker) {
+							marker.content = getPin(store);
+						}
+					}
+					alert("Store marked as closed.");
+				} else {
+					alert("Failed to mark store closed: " + data.error);
+				}
+			})
+			.catch(err => alert("Network error: " + err));
 		}
 
 		// update last check-in time for store
@@ -390,7 +455,9 @@ $stores = $stmt->fetchAll(PDO::FETCH_ASSOC);
 					}
 					content += "<div class='rating-checkin-div'>";
 					content += `${renderStars(store.rating, store.id)}`;
-					content += "<button class='check-in-button' onclick='checkIn(" + store.id + ")'>Check in</button></div>";
+					const buttonText = isMobile() ? 'Check in' : 'Mark Closed';
+					const buttonAction = isMobile() ? `checkIn(${store.id})` : `markClosed(${store.id})`;
+					content += `<button class='check-in-button' onclick='${buttonAction}'>${buttonText}</button></div>`;
 
 					const contentWrapper = document.createElement('div');
 					contentWrapper.className = 'popup-content';
