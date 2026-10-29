@@ -346,11 +346,12 @@ $stores = $stmt->fetchAll(PDO::FETCH_ASSOC);
             transitLayer.setMap(map);
 			
 			// Shinkansen lines
-			const shinkansenLayer = new google.maps.KmlLayer({
-                url: "https://hardoff.world3.net/shinkansen.kml?v=2", 
-                map: map,
-                preserveViewport: true
-            });
+			map.data.setStyle(feature => ({
+				strokeColor: feature.getProperty('stroke'),
+				strokeWeight: feature.getProperty('stroke-width'),
+				strokeOpacity: feature.getProperty('stroke-opacity')
+			}));
+			map.data.loadGeoJson('shinkansen.geojson');
 
 			map.controls[google.maps.ControlPosition.TOP_LEFT].push(document.getElementById('follow-button'));
 
